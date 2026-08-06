@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <meta
+        name="description"
+        content="Interactive Gray-Scott Reaction Diffusion Simulation – GPU-powered generative art with real-time controls, multiple color palettes, and pattern presets."
+    >
+
+    <title>Gray–Scott Reaction Diffusion</title>
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+
+</head>
+
+<body>
+
+    <!-- WebGL Canvas -->
+    <canvas id="canvas"></canvas>
+
+    <!-- ─── Brush Cursor ─── -->
+    <div id="brush-cursor"></div>
+
+    <!-- ─── Header Bar ─── -->
+    <header id="header">
+        <div class="header-left">
+            <div class="logo-mark">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="12" r="3" fill="url(#g1)" />
+                    <circle cx="12" cy="12" r="7" stroke="url(#g1)" stroke-width="1.2" fill="none" opacity="0.6"/>
+                    <circle cx="12" cy="12" r="11" stroke="url(#g1)" stroke-width="0.8" fill="none" opacity="0.3"/>
+                    <defs>
+                        <linearGradient id="g1" x1="0" y1="0" x2="24" y2="24">
+                            <stop offset="0%" stop-color="#00d4ff"/>
+                            <stop offset="100%" stop-color="#7b2fff"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+            </div>
+            <h1 id="app-title">Gray–Scott <span class="title-accent">Reaction Diffusion</span></h1>
+        </div>
+        <div class="header-right">
+            <div class="status-pill" id="status-pill">
+                <span class="status-dot"></span>
+                <span class="status-text" id="status-text">Running</span>
+            </div>
+            <div class="fps-badge" id="fps-badge">
+                <span class="fps-label">FPS</span>
+                <span class="fps-value" id="fps-value">60</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- ─── Controls Panel ─── -->
+    <aside id="controls-panel" class="panel">
+        <div class="panel-header" id="panel-toggle">
+            <span class="panel-title">Controls</span>
+            <button class="panel-collapse-btn" id="collapse-btn" aria-label="Toggle panel">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="15 18 9 12 15 6"/>
+                </svg>
+            </button>
+        </div>
+
+        <div class="panel-body" id="panel-body">
+
+            <!-- Presets -->
+            <section class="control-section">
+                <h3 class="section-title">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+                    Pattern Preset
+                </h3>
+                <div class="preset-grid" id="preset-grid"></div>
+            </section>
+
+            <!-- Color Palette -->
+            <section class="control-section">
+                <h3 class="section-title">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 0 20"/></svg>
+                    Color Palette
+                </h3>
+                <div class="color-palette-grid" id="color-palette-grid"></div>
+            </section>
+
+            <!-- Seed Pattern -->
+            <section class="control-section">
+                <h3 class="section-title">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                    Seed Pattern
+                </h3>
+                <div class="seed-grid" id="seed-grid"></div>
+            </section>
+
+            <!-- Simulation Parameters -->
+            <section class="control-section">
+                <h3 class="section-title">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+                    Simulation
+                </h3>
+                <div class="slider-group">
+                    <label class="slider-label">
+                        <span>Feed Rate</span>
+                        <span class="slider-value" id="val-feed">0.060</span>
+                    </label>
+                    <input type="range" class="slider" id="slider-feed" min="0.01" max="0.09" step="0.001" value="0.060">
+                </div>
+                <div class="slider-group">
+                    <label class="slider-label">
+                        <span>Kill Rate</span>
+                        <span class="slider-value" id="val-kill">0.062</span>
+                    </label>
+                    <input type="range" class="slider" id="slider-kill" min="0.01" max="0.09" step="0.001" value="0.062">
+                </div>
+                <div class="slider-group">
+                    <label class="slider-label">
+                        <span>Time Step</span>
+                        <span class="slider-value" id="val-dt">1.0</span>
+                    </label>
+                    <input type="range" class="slider" id="slider-dt" min="0.1" max="2.0" step="0.1" value="1.0">
+                </div>
+                <div class="slider-group">
+                    <label class="slider-label">
+                        <span>Iterations / Frame</span>
+                        <span class="slider-value" id="val-iterations">10</span>
+                    </label>
+                    <input type="range" class="slider" id="slider-iterations" min="1" max="30" step="1" value="10">
+                </div>
+            </section>
+
+            <!-- Diffusion -->
+            <section class="control-section">
+                <h3 class="section-title">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>
+                    Diffusion
+                </h3>
+                <div class="slider-group">
+                    <label class="slider-label">
+                        <span>Chemical U</span>
+                        <span class="slider-value" id="val-du">0.16</span>
+                    </label>
+                    <input type="range" class="slider" id="slider-du" min="0" max="1" step="0.01" value="0.16">
+                </div>
+                <div class="slider-group">
+                    <label class="slider-label">
+                        <span>Chemical V</span>
+                        <span class="slider-value" id="val-dv">0.08</span>
+                    </label>
+                    <input type="range" class="slider" id="slider-dv" min="0" max="1" step="0.01" value="0.08">
+                </div>
+            </section>
+
+            <!-- Rendering -->
+            <section class="control-section">
+                <h3 class="section-title">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    Rendering
+                </h3>
+                <div class="slider-group">
+                    <label class="slider-label">
+                        <span>Exposure</span>
+                        <span class="slider-value" id="val-exposure">1.2</span>
+                    </label>
+                    <input type="range" class="slider" id="slider-exposure" min="0.1" max="5.0" step="0.1" value="1.2">
+                </div>
+                <div class="slider-group">
+                    <label class="slider-label">
+                        <span>Contrast</span>
+                        <span class="slider-value" id="val-contrast">1.1</span>
+                    </label>
+                    <input type="range" class="slider" id="slider-contrast" min="0.5" max="3.0" step="0.1" value="1.1">
+                </div>
+                <div class="slider-group">
+                    <label class="slider-label">
+                        <span>Glow</span>
+                        <span class="slider-value" id="val-glow">0.6</span>
+                    </label>
+                    <input type="range" class="slider" id="slider-glow" min="0" max="2.0" step="0.1" value="0.6">
+                </div>
+                <div class="slider-group">
+                    <label class="slider-label">
+                        <span>Vignette</span>
+                        <span class="slider-value" id="val-vignette">0.4</span>
+                    </label>
+                    <input type="range" class="slider" id="slider-vignette" min="0" max="1.0" step="0.05" value="0.4">
+                </div>
+                <div class="toggle-group">
+                    <span>Invert Colors</span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="toggle-invert">
+                        <span class="toggle-track"></span>
+                    </label>
+                </div>
+            </section>
+
+            <!-- Brush -->
+            <section class="control-section">
+                <h3 class="section-title">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>
+                    Brush
+                </h3>
+                <div class="slider-group">
+                    <label class="slider-label">
+                        <span>Radius</span>
+                        <span class="slider-value" id="val-brush">20</span>
+                    </label>
+                    <input type="range" class="slider" id="slider-brush" min="1" max="100" step="1" value="20">
+                </div>
+            </section>
+
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="panel-actions">
+            <button class="action-btn" id="btn-reset" title="Reset (R)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                <span>Reset</span>
+            </button>
+            <button class="action-btn" id="btn-pause" title="Pause (Space)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" id="pause-icon"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                <span id="pause-text">Pause</span>
+            </button>
+            <button class="action-btn" id="btn-randomize" title="Randomize">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+                <span>Random</span>
+            </button>
+            <button class="action-btn" id="btn-screenshot" title="Screenshot (S)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                <span>Capture</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- ─── Keyboard Hints ─── -->
+    <div id="keyboard-hints" class="hints-visible">
+        <div class="hint"><kbd>Space</kbd> Pause</div>
+        <div class="hint"><kbd>R</kbd> Reset</div>
+        <div class="hint"><kbd>S</kbd> Screenshot</div>
+        <div class="hint"><kbd>F</kbd> Fullscreen</div>
+        <div class="hint"><kbd>H</kbd> Toggle Panel</div>
+        <div class="hint"><kbd>+/-</kbd> Speed</div>
+        <div class="hint"><kbd>?</kbd> Toggle Hints</div>
+    </div>
+
+    <!-- ─── Toast Notifications ─── -->
+    <div id="toast-container"></div>
+
+    <!-- Main Application -->
+    <script
+        type="module"
+        src="/src/main.js"
+    ></script>
+
+</body>
+
+</html>
