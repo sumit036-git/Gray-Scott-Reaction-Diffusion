@@ -87,6 +87,11 @@ Open `http://localhost:5173` in your browser.
 npm run build
 ```
 
+### Deploying to Vercel
+
+This repository keeps the app source inside `reaction-diffusion/`.  
+The root-level `vercel.json` points Vercel to install and build that subproject, then publish `reaction-diffusion/dist`.
+
 ---
 
 ## 📐 The Gray-Scott Model

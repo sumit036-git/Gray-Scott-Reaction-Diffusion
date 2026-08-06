@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "cd reaction-diffusion && npm install",
+  "buildCommand": "cd reaction-diffusion && npm run build",
+  "outputDirectory": "reaction-diffusion/dist"
+}
